@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Heartstrings — Notes Worth Keeping</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ─── NOTE GENERATOR (local, no API key needed) ─────────────────── */
+const OCCASION_TEMPLATES = {
+  birthday: [
+    {
+      cardTitle: n => `For ${n}, on this magnificent day`,
+      openingLine: () => `Today, the universe circled back to the exact moment it became a little more extraordinary.`,
+      closingLine: n => `May every candle you blow out be a wish already on its way to you.`,
+      signOff: `Yours, with immeasurable fondness`,
+    },
+    {
+      cardTitle: n => `To ${n}, who deserves every good thing`,
+      openingLine: n => `Somewhere between then and now, you became someone the world is genuinely lucky to have.`,
+      closingLine: n => `Here is to you: the real kind, the rare kind, the kind worth celebrating loudly.`,
+      signOff: `With so much love it barely fits on one card`,
+    },
+    {
+      cardTitle: n => `Happy birthday, ${n}`,
+      openingLine: () => `Not every birthday is about cake and candles. This one is about you, and how much you matter.`,
+      closingLine: () => `Wishing you a year as warm and wonderful as you have always been.`,
+      signOff: `Cheering you on, now and always`,
+    },
+  ],
+  wedding: [
+    {
+      cardTitle: n => `For ${n}, on the day everything begins`,
+      openingLine: () => `Love is not the destination. It is the decision, made over and over, to choose someone completely.`,
+      closingLine: () => `May your love be the kind that gets quieter and deeper with every passing year.`,
+      signOff: `With a heart full of joy for you both`,
+    },
+    {
+      cardTitle: n => `To ${n}, stepping into forever`,
+      openingLine: () => `Today you are making a promise that the best love stories are made of: the kind you mean.`,
+      closingLine: () => `Here is to a life stitched together with laughter, patience, and all the ordinary magic.`,
+      signOff: `So happy for you, beyond words`,
+    },
+  ],
+  anniversary: [
+    {
+      cardTitle: n => `For ${n}, another year of us`,
+      openingLine: () => `Love, at its best, is not the fireworks. It is the lamp left on. The cup of tea made without asking.`,
+      closingLine: () => `Here is to every quiet year, and every loud one. Here is to you.`,
+      signOff: `Still yours, still choosing this`,
+    },
+    {
+      cardTitle: n => `To ${n}, on another lap around the sun together`,
+      openingLine: () => `There is something extraordinary about a love that knows your worst days and shows up anyway.`,
+      closingLine: () => `May every anniversary remind us how rare and lucky this is.`,
+      signOff: `With all the love that time keeps growing`,
+    },
+  ],
+  morning: [
+    {
+      cardTitle: n => `Good morning, ${n}`,
+      openingLine: () => `Before the day asks anything of you, I wanted to remind you of exactly who you are.`,
+      closingLine: () => `Go gently, go boldly. I am rooting for you from here.`,
+      signOff: `Yours, before the coffee even kicks in`,
+    },
+    {
+      cardTitle: n => `For ${n}, at the start of a new day`,
+      openingLine: () => `The morning light has this way of making everything feel possible. That is how you make me feel.`,
+      closingLine: () => `Today is yours. All of it. Go and take it.`,
+      signOff: `With a full heart and a warm cup`,
+    },
+  ],
+  graduation: [
+    {
+      cardTitle: n => `For ${n}, who made it`,
+      openingLine: () => `This is not an ending. It never was. It is the moment your story gets properly interesting.`,
+      closingLine: n => `The world has been waiting for someone exactly like you. Now you are ready.`,
+      signOff: `Proud of you in ways words cannot quite hold`,
+    },
+    {
+      cardTitle: n => `To ${n}, on crossing this extraordinary line`,
+      openingLine: () => `Years of early mornings, late nights, and a stubbornness that refused to quit. Here you are.`,
+      closingLine: () => `What comes next will be hard and wonderful and completely yours.`,
+      signOff: `Bursting with pride, genuinely`,
+    },
+  ],
+  valentines: [
+    {
+      cardTitle: n => `For ${n}, my favourite person`,
+      openingLine: () => `Some people come into your life quietly, and then you cannot imagine it any other way.`,
+      closingLine: n => `Choosing you, on this day and every ordinary one after, is the easiest thing I have ever done.`,
+      signOff: `Completely, ridiculously yours`,
+    },
+    {
+      cardTitle: n => `To ${n}, always`,
+      openingLine: n => `Love is not just for grand gestures. It is in the small details, the noticing, the staying.`,
+      closingLine: () => `I love you in ways that Valentine's Day was invented for, and then beyond that too.`,
+      signOff: `Yours, dramatically and sincerely`,
+    },
+  ],
+  justbecause: [
+    {
+      cardTitle: n => `For ${n}, just because`,
+      openingLine: () => `Some feelings do not wait for occasions. They simply arrive, and refuse to be kept quiet any longer.`,
+      closingLine: n => `You deserve to hear this on an ordinary Tuesday as much as any celebration.`,
+      signOff: `With no reason needed, and every reason in the world`,
+    },
+    {
+      cardTitle: n => `To ${n}, on no particular day at all`,
+      openingLine: () => `Not every note needs a reason. Sometimes the only reason is that you exist, and that is enough.`,
+      closingLine: () => `You are thought of, you are loved, and today felt like the right day to say so.`,
+      signOff: `Just because, and completely meaning it`,
+    },
+  ],
+  custom: [
+    {
+      cardTitle: n => `For ${n}`,
+      openingLine: () => `There are moments that deserve more than a text, more than a quick word in passing.`,
+      closingLine: () => `Whatever this moment holds, I hope it holds you well.`,
+      signOff: `With so much warmth`,
+    },
+    {
+      cardTitle: n => `To ${n}, on this occasion`,
+      openingLine: () => `Some feelings need to be written down, or they float away before anyone can hold them.`,
+      closingLine: n => `I am glad I got to mark this moment with you.`,
+      signOff: `Yours, genuinely`,
+    },
+  ],
+};
+
+const REL_PARAGRAPHS = {
+  lover: [
+    (name, mem) => [
+      mem
+        ? `${name}, I keep coming back to ${mem}. That is the kind of person you are: someone whose moments stay with you long after they have passed.`
+        : `${name}, there is a particular kind of magic in watching someone grow more themselves with every passing year. You have done exactly that, and I have been quietly amazed by it.`,
+      `I want you to know that you are loved not just for the version of you that shows up perfectly, but for every version: the tired ones, the unsure ones, the ones who still laugh too loudly at their own jokes.`,
+      `Here is to the year ahead: full of the quiet mornings you love, the moments that catch you off guard with their beauty, and all the versions of yourself you have not yet met.`,
+    ],
+    (name, mem) => [
+      `${name}, you have this way of making everything feel a little more worth it. The ordinary days, the hard ones, all of them.`,
+      mem
+        ? `I think about ${mem}, and I am reminded why I am so grateful to have you in my life. Not because of what happened, but because of who you are in those moments.`
+        : `I want you to know that your presence is not just noticed. It is felt, warmly and deeply, by the people lucky enough to be near you.`,
+      `What comes next for you is going to be wonderful. I do not know the shape of it yet, but I know that anything you step into, you will fill with light.`,
+    ],
+  ],
+  friend: [
+    (name, mem) => [
+      mem
+        ? `${name}, I keep thinking about ${mem}. That is so very you, and that is exactly why I love you.`
+        : `${name}, there is a reason you are the person I think of when something good happens. You make every good thing feel worth sharing.`,
+      `I want you to know that your friendship is not something I take for granted, even on the days when I forget to say so. You are one of the genuinely rare ones.`,
+      `Here is to you: the next chapter, the next adventure, the next time you do something that makes everyone around you laugh or gasp or both at once.`,
+    ],
+    (name, mem) => [
+      `${name}, some people in your life are there for a season. You are the kind that becomes a whole climate.`,
+      mem
+        ? `And ${mem}? That memory is staying with me. It is exactly the kind of thing I will bring up years from now and you will say "I cannot believe you remember that."`
+        : `I want you to know that the small things you do, the checking in, the showing up, the making people feel seen, those things matter more than you realise.`,
+      `Wherever this next chapter takes you, carry this with you: you are someone worth knowing, and the world is better with you fully in it.`,
+    ],
+  ],
+  family: [
+    (name, mem) => [
+      mem
+        ? `${name}, I have been thinking about ${mem}. It is the kind of memory I keep returning to because it shows exactly who you are.`
+        : `${name}, you have always been someone worth watching. Not performing, just being, in that quiet, solid way of yours.`,
+      `I want you to know that the love in this family runs deep and long, and it belongs to you completely. Not for anything you have done, just for who you are.`,
+      `May the road ahead be kind to you, and may you know, on every hard day and every bright one, that you are held by more love than can fit on a card.`,
+    ],
+    (name, mem) => [
+      `${name}, some things do not need to be said out loud to be true. But every now and then, they deserve to be written down.`,
+      mem
+        ? `${mem} is a memory I keep close. It reminds me why family is not just who you are born into, but who you choose to love.`
+        : `I want you to know that I see you. The effort, the growth, the quiet courage it takes to just keep going. I see it, and I am proud of you.`,
+      `Whatever comes next for you, face it knowing you are not facing it alone. We are here, behind you, beside you, cheering embarrassingly loudly.`,
+    ],
+  ],
+  colleague: [
+    (name, mem) => [
+      mem
+        ? `${name}, ${mem}. It is the kind of thing that makes a workplace feel like more than just a place to work.`
+        : `${name}, some people make a room sharper simply by being in it. You are that kind of person, and it does not go unnoticed.`,
+      `I want you to take a moment to recognise what you have built, what you have contributed, and what you have made possible for the people around you.`,
+      `Here is to the next chapter: may your work continue to reflect exactly how capable you are, and may the right people keep seeing it.`,
+    ],
+    (name, mem) => [
+      `${name}, working alongside someone with your drive and warmth is genuinely rare. It has made all the difference.`,
+      `I want you to know that your impact here is real and lasting. The things you have built, the standards you have set, the way you have made people feel capable. All of it matters.`,
+      `Whatever the future holds for you, carry this with you: you are genuinely excellent at what you do, and I have been lucky to see it up close.`,
+    ],
+  ],
+};
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateNoteLocally({ occasion, relationship, recipientName, senderName, memory, userNote, favColour }) {
+  const name = recipientName || 'you';
+  const mem = memory || '';
+  const rel = (relationship || 'friend').toLowerCase();
+
+  const occKey = occasion || 'custom';
+  const templates = OCCASION_TEMPLATES[occKey] || OCCASION_TEMPLATES.custom;
+  const tmpl = pickRandom(templates);
+
+  const relParas = REL_PARAGRAPHS[rel] || REL_PARAGRAPHS.friend;
+  const parasGen = pickRandom(relParas);
+  const [p1raw, p2raw, p3raw] = parasGen(name, mem);
+
+  let noteText;
+  if (userNote && userNote.trim()) {
+    // Elevate the user's own words
+    const lines = userNote.trim().split(/\n\n+/).filter(Boolean);
+    if (lines.length >= 2) {
+      noteText = lines.slice(0, 3).join('\n\n');
+    } else {
+      noteText = `${userNote.trim()}\n\n${p2raw}\n\n${p3raw}`;
+    }
+  } else {
+    noteText = [p1raw, p2raw, p3raw].join('\n\n');
+  }
+
+  const OCCASION_EMOJIS_MAP = {
+    birthday:    ["🎂","🎈","🎉","✨","🌟","🎁","🫶","💫","🥳","🎊","⭐","🍰"],
+    wedding:     ["💍","💐","🥂","✨","🕊️","🌹","💒","💞","🌸","🫶","💎","🌿"],
+    anniversary: ["🥂","🕯️","💞","🌹","✨","🫶","💌","⭐","🌙","💫","🍾","💝"],
+    morning:     ["☀️","🌤️","☕","🌻","🐦","🌈","💛","🌷","🌞","✨","🍋","🤍"],
+    graduation:  ["🎓","🎊","⭐","📚","🌟","🏆","✨","🥂","🎉","💫","📖","🌱"],
+    valentines:  ["💘","💝","💕","🌹","✨","💌","🫶","💞","🌸","💗","🥰","🌷"],
+    justbecause: ["🌸","🌈","✨","🌻","💛","🦋","🌿","💐","🌷","⭐","🤍","🫧"],
+    custom:      ["💌","✨","🌟","💛","🫶","💕","🌸","⭐","🌿","💝","🌙","🤍"],
+  };
+
+  const allEmojis = OCCASION_EMOJIS_MAP[occKey] || OCCASION_EMOJIS_MAP.custom;
+  const floatingEmojis = allEmojis.slice(0, 5);
+
+  const signOff = tmpl.signOff;
+
+  return {
+    pages: [{
+      cardTitle:     tmpl.cardTitle(name),
+      openingLine:   tmpl.openingLine(name),
+      noteText,
+      closingLine:   tmpl.closingLine(name),
+      signOff,
+      floatingEmojis,
+    }],
+    overallSignOff: signOff,
+  };
+}
+
+/* ─── GOOGLE FONTS ─────────────────────────────────────────────── */
+function FontLoader() {
+  return (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Dancing+Script:wght@500;600;700&display=swap');
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #FDF0E0; font-family: 'Cormorant Garamond', Georgia, serif; color: #1A1A1A; }
+
+      @keyframes heartbeat {
+        0%   { transform: scale(1); }
+        14%  { transform: scale(1.3); }
+        28%  { transform: scale(1); }
+        42%  { transform: scale(1.18); }
+        70%  { transform: scale(1); }
+      }
+      @keyframes floatUp {
+        0%   { opacity: 1; transform: translateY(0) scale(1); }
+        100% { opacity: 0; transform: translateY(-90px) scale(0.4); }
+      }
+      @keyframes shimmer {
+        0%,100% { opacity: 0.5; }
+        50%     { opacity: 1; }
+      }
+      @keyframes fadeSlideIn {
+        from { opacity: 0; transform: translateY(18px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes pulse-glow {
+        0%,100% { box-shadow: 0 4px 20px rgba(155,107,122,0.35); }
+        50%     { box-shadow: 0 4px 28px rgba(155,107,122,0.6); }
+      }
+      @keyframes sway {
+        0%,100% { transform: rotate(-1.5deg) scale(1); }
+        50%     { transform: rotate(1.5deg) scale(1.02); }
+      }
+      @keyframes drift {
+        0%   { transform: translateY(0px) rotate(0deg); }
+        33%  { transform: translateY(-7px) rotate(4deg); }
+        66%  { transform: translateY(4px) rotate(-3deg); }
+        100% { transform: translateY(0px) rotate(0deg); }
+      }
+
+      .heartbeat { animation: heartbeat 1.6s ease-in-out infinite; display:inline-block; }
+      .shimmer   { animation: shimmer 2.5s ease-in-out infinite; }
+      .fade-in   { animation: fadeSlideIn 0.5s ease-out both; }
+      .sway      { animation: sway 5s ease-in-out infinite; }
+
+      /* Nav */
+      .nav {
+        position: sticky; top: 0; z-index: 50;
+        background: rgba(253,240,224,0.94); backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(155,107,122,0.14);
+        padding: 0 5%; display: flex; align-items: center;
+        justify-content: space-between; height: 64px;
+      }
+      .nav-brand {
+        font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 600;
+        color: #9B6B7A; letter-spacing: 0.02em; text-decoration: none;
+        background: none; border: none; cursor: pointer;
+      }
+      .nav-links { display: flex; gap: 2rem; list-style: none; }
+      .nav-links a {
+        font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: #7A6F68;
+        text-decoration: none; letter-spacing: 0.03em; transition: color 0.2s;
+      }
+      .nav-links a:hover { color: #9B6B7A; }
+      .nav-cta {
+        background: #9B6B7A; color: #FDF0E0 !important;
+        padding: 0.45rem 1.1rem; border-radius: 30px; transition: background 0.2s !important;
+      }
+      .nav-cta:hover { background: #7a5260 !important; }
+
+      /* Hero */
+      .hero-grid {
+        display: grid; grid-template-columns: 1fr 1fr;
+        min-height: calc(100vh - 64px); max-width: 1200px;
+        margin: 0 auto; gap: 3rem; align-items: center; padding: 4rem 5%;
+      }
+      @media (max-width: 768px) {
+        .hero-grid { grid-template-columns: 1fr; padding: 2rem 5%; gap: 2rem; min-height: auto; }
+        .hero-image-col { order: -1; }
+        .nav-links { display: none; }
+      }
+      .hero-image-col {
+        border-radius: 24px; overflow: hidden;
+        box-shadow: 0 20px 60px rgba(155,107,122,0.22); line-height: 0;
+        background: linear-gradient(140deg,#f9dfe8,#fce8d4);
+        min-height: 380px; display:flex; align-items:center; justify-content:center;
+        font-size:6rem;
+      }
+      .hero-text { display: flex; flex-direction: column; gap: 1.5rem; }
+      .hero-eyebrow {
+        font-family: 'Lora', serif; font-size: 0.83rem; font-weight: 400;
+        letter-spacing: 0.18em; text-transform: uppercase; color: #9B6B7A;
+      }
+      .hero-headline {
+        font-family: 'Cormorant Garamond', serif;
+        font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 300; line-height: 1.15; color: #1A1A1A;
+      }
+      .hero-headline em { font-style: italic; color: #9B6B7A; }
+      .hero-sub { font-family: 'Lora', serif; font-size: 1.05rem; line-height: 1.75; color: #7A6F68; max-width: 420px; }
+      .hero-btn {
+        display: inline-flex; align-items: center; gap: 0.6rem;
+        background: #9B6B7A; color: #FDF0E0;
+        font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 500;
+        border: none; cursor: pointer; padding: 0.9rem 2rem; border-radius: 50px;
+        transition: all 0.25s; width: fit-content;
+        animation: pulse-glow 3s ease-in-out infinite;
+      }
+      .hero-btn:hover { background: #7a5260; transform: translateY(-2px); }
+      .hero-btn:active { transform: translateY(0); }
+
+      /* How It Works */
+      .how-section { background: #fff8f2; padding: 6rem 5%; border-top: 1px solid rgba(155,107,122,0.1); }
+      .section-label {
+        font-family: 'Lora', serif; font-size: 0.78rem; font-weight: 400;
+        letter-spacing: 0.2em; text-transform: uppercase; color: #9B6B7A;
+        text-align: center; margin-bottom: 0.5rem;
+      }
+      .section-title {
+        font-family: 'Cormorant Garamond', serif; font-size: clamp(1.8rem,4vw,2.8rem);
+        font-weight: 400; text-align: center; color: #1A1A1A; margin-bottom: 0.75rem;
+      }
+      .section-sub {
+        font-family: 'Lora', serif; font-size: 1rem; color: #7A6F68;
+        text-align: center; max-width: 480px; margin: 0 auto 4rem; line-height: 1.7;
+      }
+      .steps-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2.5rem; max-width: 1100px; margin: 0 auto;
+      }
+      .step-card {
+        text-align: center; padding: 2rem 1.5rem; background: #FDF0E0;
+        border-radius: 20px; border: 1px solid rgba(155,107,122,0.12);
+        box-shadow: 0 2px 16px rgba(155,107,122,0.07); transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .step-card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(155,107,122,0.14); }
+      .step-num { font-family: 'Cormorant Garamond', serif; font-size: 2.5rem; font-weight: 300; color: #9B6B7A; opacity: 0.35; margin-bottom: 0.5rem; }
+      .step-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+      .step-title { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 600; color: #1A1A1A; margin-bottom: 0.5rem; }
+      .step-desc { font-family: 'Lora', serif; font-size: 0.9rem; color: #7A6F68; line-height: 1.65; }
+
+      /* Form */
+      .app-wrapper { max-width: 680px; margin: 0 auto; padding: 3rem 5% 6rem; }
+      .progress-bar { display: flex; align-items: center; margin-bottom: 3rem; }
+      .prog-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(155,107,122,0.22); transition: background 0.3s; flex-shrink: 0; }
+      .prog-dot.active { background: #9B6B7A; }
+      .prog-line { flex: 1; height: 1px; background: rgba(155,107,122,0.14); }
+
+      .step-panel { animation: fadeSlideIn 0.4s ease-out both; }
+      .step-heading { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 400; color: #1A1A1A; margin-bottom: 0.4rem; }
+      .step-hint { font-family: 'Lora', serif; font-size: 0.92rem; color: #7A6F68; margin-bottom: 2rem; line-height: 1.65; }
+
+      .occasion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.9rem; margin-bottom: 1.5rem; }
+      .occasion-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+        padding: 1rem 0.5rem; background: #fff8f2; border: 1.5px solid rgba(155,107,122,0.15);
+        border-radius: 14px; cursor: pointer; transition: all 0.2s; text-align: center;
+      }
+      .occasion-btn:hover { border-color: #9B6B7A; box-shadow: 0 2px 12px rgba(155,107,122,0.14); transform: translateY(-2px); }
+      .occasion-btn.selected { border-color: #9B6B7A; background: rgba(155,107,122,0.08); }
+      .occasion-emoji { font-size: 1.6rem; }
+      .occasion-label { font-family: 'Cormorant Garamond', serif; font-size: 0.85rem; color: #1A1A1A; }
+
+      .field-label { font-family: 'Cormorant Garamond', serif; font-size: 1rem; font-weight: 500; color: #1A1A1A; margin-bottom: 0.45rem; display: block; }
+      .text-input, .text-area {
+        width: 100%; border: 1.5px solid rgba(155,107,122,0.2); border-radius: 12px;
+        padding: 0.85rem 1rem; font-family: 'Lora', serif; font-size: 0.95rem;
+        color: #1A1A1A; background: #fff8f2; outline: none; transition: border 0.2s; resize: vertical;
+      }
+      .text-input:focus, .text-area:focus { border-color: #9B6B7A; }
+      .text-area { min-height: 120px; }
+      .field-group { margin-bottom: 1.5rem; }
+
+      .rel-pills { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+      .rel-pill {
+        padding: 0.45rem 1.1rem; border: 1.5px solid rgba(155,107,122,0.2); border-radius: 30px;
+        cursor: pointer; font-family: 'Cormorant Garamond', serif; font-size: 0.95rem;
+        color: #7A6F68; background: #fff8f2; transition: all 0.2s;
+      }
+      .rel-pill:hover { border-color: #9B6B7A; color: #9B6B7A; }
+      .rel-pill.selected { background: #9B6B7A; color: #FDF0E0; border-color: #9B6B7A; }
+
+      .color-section { margin-bottom: 1.5rem; }
+      .color-swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+      .swatch {
+        width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+        border: 2.5px solid transparent; transition: all 0.15s; box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+      }
+      .swatch:hover { transform: scale(1.15); }
+      .swatch.active { border-color: #1A1A1A; transform: scale(1.2); }
+      .color-picker-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
+      .color-picker-native {
+        width: 44px; height: 44px; border-radius: 50%; border: none;
+        cursor: pointer; padding: 2px; background: none; box-shadow: 0 1px 6px rgba(0,0,0,0.15);
+      }
+      .color-hex-label { font-family: 'Lora', serif; font-size: 0.85rem; color: #7A6F68; }
+
+      .btn-row { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+      .btn-primary {
+        background: #9B6B7A; color: #FDF0E0; border: none; cursor: pointer;
+        font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 500;
+        padding: 0.8rem 2rem; border-radius: 50px; transition: all 0.2s;
+        display: flex; align-items: center; gap: 0.5rem;
+      }
+      .btn-primary:hover { background: #7a5260; transform: translateY(-1px); }
+      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+      .btn-ghost {
+        background: transparent; color: #7A6F68; border: 1.5px solid rgba(155,107,122,0.25);
+        cursor: pointer; font-family: 'Cormorant Garamond', serif; font-size: 1.05rem;
+        padding: 0.8rem 1.5rem; border-radius: 50px; transition: all 0.2s;
+      }
+      .btn-ghost:hover { border-color: #9B6B7A; color: #9B6B7A; }
+      .btn-skip {
+        background: none; border: none; cursor: pointer; font-family: 'Lora', serif;
+        font-size: 0.9rem; color: #9B6B7A; text-decoration: underline; align-self: center;
+      }
+
+      /* Loading */
+      .loading-screen {
+        min-height: 60vh; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 1.5rem; text-align: center;
+      }
+      .loading-heart { font-size: 4rem; display: inline-block; animation: heartbeat 1.3s infinite; }
+      .loading-copy { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; color: #9B6B7A; font-style: italic; }
+      .loading-dots { display: flex; gap: 6px; justify-content: center; }
+      .loading-dot { width: 8px; height: 8px; background: #9B6B7A; border-radius: 50%; animation: shimmer 1.2s ease-in-out infinite; }
+      .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+      .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+      /* Card */
+      .card-preview-wrap { text-align: center; }
+      .card-display {
+        border-radius: 22px; padding: 2.8rem 2.5rem 2.2rem; min-height: 440px;
+        display: flex; flex-direction: column; justify-content: space-between;
+        box-shadow: 0 10px 50px rgba(0,0,0,0.13); margin-bottom: 1.5rem;
+        position: relative; overflow: hidden; text-align: left;
+      }
+      .card-deco-layer { position: absolute; inset: 0; pointer-events: none; user-select: none; overflow: hidden; }
+      .deco-item { position: absolute; opacity: 0.08; animation: drift 7s ease-in-out infinite; }
+      .deco-item:nth-child(2)  { animation-delay: 0.8s; }
+      .deco-item:nth-child(3)  { animation-delay: 1.8s; }
+      .deco-item:nth-child(4)  { animation-delay: 2.8s; }
+      .deco-item:nth-child(5)  { animation-delay: 1.2s; }
+      .deco-item:nth-child(6)  { animation-delay: 3.2s; }
+      .deco-item:nth-child(7)  { animation-delay: 0.5s; }
+      .deco-item:nth-child(8)  { animation-delay: 3.8s; }
+      .deco-shape { position: absolute; opacity: 0.055; }
+
+      .card-title { font-family: 'Dancing Script', cursive; font-size: 1.9rem; font-weight: 700; margin-bottom: 1.1rem; position: relative; z-index: 1; }
+      .card-body { font-family: 'Lora', serif; font-size: 0.97rem; line-height: 1.9; position: relative; z-index: 1; flex: 1; }
+      .card-body p { margin-bottom: 0.9rem; }
+      .card-body p:last-child { margin-bottom: 0; }
+      .card-opening { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.14rem; margin-bottom: 1rem; line-height: 1.6; display: block; }
+      .card-closing { font-style: italic; margin-top: 0.8rem; display: block; }
+      .card-signoff { font-family: 'Dancing Script', cursive; font-size: 1.35rem; margin-top: 1.4rem; position: relative; z-index: 1; line-height: 1.4; }
+      .card-signoff-name { display: block; font-size: 1.1rem; opacity: 0.82; margin-top: 0.2rem; }
+
+      /* Share */
+      .share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.8rem; margin: 1.5rem 0; }
+      .share-btn {
+        display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem;
+        border-radius: 10px; border: 1.5px solid rgba(155,107,122,0.2);
+        background: #fff8f2; cursor: pointer; font-family: 'Cormorant Garamond', serif;
+        font-size: 0.95rem; color: #1A1A1A; transition: all 0.2s;
+      }
+      .share-btn:hover { border-color: #9B6B7A; transform: translateY(-2px); }
+
+      /* Past Notes */
+      .past-notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-top: 1rem; }
+      .past-card-thumb { border-radius: 14px; padding: 1rem; cursor: pointer; transition: all 0.2s; border: 1.5px solid rgba(155,107,122,0.12); background: #fff8f2; }
+      .past-card-thumb:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(155,107,122,0.15); }
+      .past-thumb-occasion { font-size: 1.5rem; margin-bottom: 0.35rem; }
+      .past-thumb-name { font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; color: #1A1A1A; font-weight: 500; }
+      .past-thumb-date { font-family: 'Lora', serif; font-size: 0.78rem; color: #7A6F68; }
+
+      /* Float hearts */
+      .float-container { position: fixed; pointer-events: none; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; }
+      .float-heart-el { position: absolute; font-size: 1.4rem; animation: floatUp 1.5s ease-out forwards; }
+
+      /* Toggle */
+      .toggle-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+      .toggle { width: 44px; height: 24px; border-radius: 12px; background: rgba(155,107,122,0.25); border: none; cursor: pointer; position: relative; transition: background 0.2s; }
+      .toggle.on { background: #9B6B7A; }
+      .toggle-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; transition: left 0.2s; }
+      .toggle.on .toggle-knob { left: 23px; }
+      .toggle-label { font-family: 'Lora', serif; font-size: 0.95rem; color: #1A1A1A; }
+
+      /* Upload */
+      .upload-zone { border: 2px dashed rgba(155,107,122,0.3); border-radius: 16px; padding: 2.5rem; text-align: center; cursor: pointer; transition: all 0.2s; background: #fff8f2; }
+      .upload-zone:hover { border-color: #9B6B7A; background: rgba(155,107,122,0.04); }
+      .upload-zone-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+      .upload-zone-text { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: #7A6F68; }
+      .upload-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+      .upload-img-wrap { border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 1; }
+      .upload-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+      .upload-remove { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: #FDF0E0; }
+      ::-webkit-scrollbar-thumb { background: rgba(155,107,122,0.3); border-radius: 3px; }
+    `}</style>
+  );
+}
+
+/* ─── CONSTANTS ─────────────────────────────────────────────────── */
+const OCCASIONS = [
+  { id: "birthday",    emoji: "🎂", label: "Birthday" },
+  { id: "wedding",     emoji: "💍", label: "Wedding" },
+  { id: "anniversary", emoji: "🥂", label: "Anniversary" },
+  { id: "morning",     emoji: "☀️", label: "Morning Text" },
+  { id: "graduation",  emoji: "🎓", label: "Graduation" },
+  { id: "valentines",  emoji: "💘", label: "Valentine's Day" },
+  { id: "justbecause", emoji: "🌸", label: "Just Because" },
+  { id: "custom",      emoji: "✏️", label: "Custom" },
+];
+
+const RELATIONSHIPS = ["Lover", "Friend", "Family", "Colleague"];
+
+const PRESET_COLORS = [
+  "#E8A0B4","#C77DBC","#9B6B7A","#D4A5A5",
+  "#F2C4A0","#E8D5A3","#A8C8A0","#8BBFBD",
+  "#7B9BC8","#9B8FC8","#C89B7B","#B5B5B5",
+];
+
+const LOADING_COPY = [
+  "Pouring love onto the page…",
+  "Asking Cupid for a second opinion…",
+  "Almost as sweet as they are…",
+  "Folding in all the feelings…",
+  "This one's going to make them smile…",
+];
+
+const OCCASION_EMOJIS = {
+  birthday:    ["🎂","🎈","🎉","✨","🌟","🎁","🫶","💫","🥳","🎊","⭐","🍰"],
+  wedding:     ["💍","💐","🥂","✨","🕊️","🌹","💒","💞","🌸","🫶","💎","🌿"],
+  anniversary: ["🥂","🕯️","💞","🌹","✨","🫶","💌","⭐","🌙","💫","🍾","💝"],
+  morning:     ["☀️","🌤️","☕","🌻","🐦","🌈","💛","🌷","🌞","✨","🍋","🤍"],
+  graduation:  ["🎓","🎊","⭐","📚","🌟","🏆","✨","🥂","🎉","💫","📖","🌱"],
+  valentines:  ["💘","💝","💕","🌹","✨","💌","🫶","💞","🌸","💗","🥰","🌷"],
+  justbecause: ["🌸","🌈","✨","🌻","💛","🦋","🌿","💐","🌷","⭐","🤍","🫧"],
+  custom:      ["💌","✨","🌟","💛","🫶","💕","🌸","⭐","🌿","💝","🌙","🤍"],
+};
+
+/* ─── COLOUR UTILS ──────────────────────────────────────────────── */
+function hexToHSL(hex) {
+  const h6 = hex.replace('#','');
+  let r = parseInt(h6.slice(0,2),16)/255;
+  let g = parseInt(h6.slice(2,4),16)/255;
+  let b = parseInt(h6.slice(4,6),16)/255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h, s; let l = (max+min)/2;
+  if (max===min) { h=s=0; }
+  else {
+    const d=max-min; s=l>0.5?d/(2-max-min):d/(max+min);
+    switch(max){
+      case r: h=((g-b)/d+(g<b?6:0))/6; break;
+      case g: h=((b-r)/d+2)/6; break;
+      default: h=((r-g)/d+4)/6;
+    }
+  }
+  return { h:h*360, s:s*100, l:l*100 };
+}
+function hslToHex(h,s,l) {
+  h=((h%360)+360)%360; s=Math.max(0,Math.min(100,s)); l=Math.max(0,Math.min(100,l));
+  s/=100; l/=100;
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  let r=0,g=0,b=0;
+  if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+  return '#'+[r+m,g+m,b+m].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+}
+function deriveTheme(hex) {
+  try {
+    const hsl=hexToHSL(hex);
+    return {
+      background: hslToHex(hsl.h, hsl.s*0.18, 96),
+      primary: hex,
+      accent:  hslToHex(hsl.h, hsl.s, hsl.l*0.68),
+      soft:    hslToHex(hsl.h, hsl.s*0.32, 88),
+      text:    hslToHex(hsl.h, hsl.s*0.28, 16),
+      cardBorder: hslToHex(hsl.h, hsl.s*0.38, 78),
+    };
+  } catch { return { background:'#f9f0e8', primary:'#9B6B7A', accent:'#7a5260', soft:'#e8d5d9', text:'#1A1A1A', cardBorder:'#d4b8bf' }; }
+}
+
+/* ─── SVG SHAPES ON CARD ─────────────────────────────────────────── */
+function CardShapes({ primaryColor, softColor }) {
+  return (
+    <>
+      <svg className="deco-shape" style={{top:-30,right:-30,width:160,height:160}} viewBox="0 0 160 160">
+        <ellipse cx="100" cy="60" rx="80" ry="70" fill={primaryColor} transform="rotate(-20 100 60)" />
+      </svg>
+      <svg className="deco-shape" style={{bottom:-20,left:-20,width:130,height:130}} viewBox="0 0 130 130">
+        <circle cx="30" cy="100" r="70" fill={softColor} />
+      </svg>
+      <svg className="deco-shape" style={{top:'35%',right:14,width:54,height:54}} viewBox="0 0 54 54">
+        <circle cx="27" cy="27" r="27" fill={primaryColor} />
+      </svg>
+      <svg className="deco-shape" style={{top:10,left:18,width:130,height:26}} viewBox="0 0 130 26">
+        <path d="M0 13 Q16 0 32 13 Q48 26 64 13 Q80 0 96 13 Q112 26 130 13" fill="none" stroke={softColor} strokeWidth="5" />
+      </svg>
+      <svg className="deco-shape" style={{bottom:18,right:22,width:46,height:42}} viewBox="0 0 46 42">
+        <path d="M23 38 C10 30 0 23 0 12 C0 5 5 0 12 0 C17 0 21 2 23 7 C25 2 29 0 34 0 C41 0 46 5 46 12 C46 23 36 30 23 38Z" fill={primaryColor} />
+      </svg>
+      <svg className="deco-shape" style={{top:'55%',left:10,width:38,height:38}} viewBox="0 0 38 38">
+        <polygon points="19,2 24,14 38,14 27,22 31,36 19,28 7,36 11,22 0,14 14,14" fill={softColor} />
+      </svg>
+    </>
+  );
+}
+
+/* ─── CARD DECORATION LAYER ──────────────────────────────────────── */
+function CardDecoLayer({ emojis, occasion, theme }) {
+  const base = OCCASION_EMOJIS[occasion] || OCCASION_EMOJIS.custom;
+  const all  = [...new Set([...(emojis||[]), ...base])].slice(0,12);
+  const positions = [
+    {top:'7%',   left:'5%'},   {top:'4%',   right:'7%'},
+    {top:'20%',  right:'4%'},  {top:'40%',  left:'3%'},
+    {top:'58%',  right:'4%'},  {top:'74%',  left:'7%'},
+    {bottom:'7%',left:'4%'},   {bottom:'4%',right:'5%'},
+    {top:'28%',  left:'44%'},  {top:'52%',  left:'36%'},
+    {top:'13%',  left:'28%'},  {bottom:'18%',right:'20%'},
+  ];
+  return (
+    <div className="card-deco-layer">
+      <CardShapes primaryColor={theme.primary} softColor={theme.soft} />
+      {all.map((em,i)=>(
+        <span key={i} className="deco-item" style={{
+          ...positions[i % positions.length],
+          fontSize: i%3===0 ? '2rem' : i%3===1 ? '1.5rem' : '1.2rem',
+          animationDelay: `${i*0.38}s`,
+        }}>{em}</span>
+      ))}
+    </div>
+  );
+}
+
+/* ─── ANIMATED HEART ────────────────────────────────────────────── */
+function AnimatedHeart({ onClick }) {
+  const [sparks, setSparks] = useState([]);
+  const handleClick = (e) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top  + rect.height/2;
+    const pool = ["💕","💗","💖","✨","🌸","💝","🫶","⭐"];
+    const newSparks = Array.from({length:8},(_,i)=>({
+      id: Date.now()+i,
+      x:  cx + (Math.random()-0.5)*110,
+      y:  cy - 10 - Math.random()*65,
+      emoji: pool[Math.floor(Math.random()*pool.length)],
+    }));
+    setSparks(s=>[...s,...newSparks]);
+    setTimeout(()=>setSparks(s=>s.slice(newSparks.length)), 1700);
+    onClick && onClick();
+  };
+  return (
+    <>
+      <span className="heartbeat" onClick={handleClick} style={{cursor:'pointer',display:'inline-block',fontSize:'inherit'}}>❤️</span>
+      <div className="float-container">
+        {sparks.map(sp=>(
+          <span key={sp.id} className="float-heart-el" style={{left:sp.x,top:sp.y}}>{sp.emoji}</span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* ─── HOW IT WORKS ──────────────────────────────────────────────── */
+function HowItWorks() {
+  const steps = [
+    {n:"01",icon:"🎉",title:"Pick the Occasion",    desc:"Birthday, wedding, or a just-because Tuesday. Every moment earns a note."},
+    {n:"02",icon:"🧡",title:"Tell Us Who It's For", desc:"A name, a relationship, a favourite colour. Three small details that change everything."},
+    {n:"03",icon:"✍️",title:"Share a Memory",       desc:"One sentence, one image, or nothing at all. We weave it into something worth keeping."},
+    {n:"04",icon:"✨",title:"Your Note, Crafted",   desc:"In seconds, a card arrives that feels like it took an hour to write."},
+    {n:"05",icon:"📤",title:"Send It Their Way",    desc:"Download, share, or print. WhatsApp, Instagram, a sealed envelope. Wherever love travels."},
+  ];
+  return (
+    <section className="how-section" id="how-it-works">
+      <p className="section-label">The process</p>
+      <h2 className="section-title">How it works</h2>
+      <p className="section-sub">Five steps, under two minutes, zero design skills required.</p>
+      <div className="steps-grid">
+        {steps.map(s=>(
+          <div key={s.n} className="step-card">
+            <div className="step-num">{s.n}</div>
+            <div className="step-icon">{s.icon}</div>
+            <div className="step-title">{s.title}</div>
+            <p className="step-desc">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ─── COLOUR PICKER ─────────────────────────────────────────────── */
+function ColourPicker({ value, onChange }) {
+  return (
+    <div className="color-section">
+      <div className="color-swatches">
+        {PRESET_COLORS.map(c=>(
+          <button key={c} type="button" className={`swatch ${value===c?'active':''}`}
+            style={{background:c}} onClick={()=>onChange(c)} aria-label={c} />
+        ))}
+      </div>
+      <div className="color-picker-row">
+        <input type="color" className="color-picker-native" value={value}
+          onChange={e=>onChange(e.target.value)} title="Choose any colour" />
+        <span className="color-hex-label">
+          Any shade you love: <strong style={{color:value}}>{value}</strong>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MAIN APP ──────────────────────────────────────────────────── */
+function App() {
+  const [mode, setMode]             = useState("home");
+  const [step, setStep]             = useState(1);
+  const [occasion, setOccasion]     = useState(null);
+  const [customOccasion, setCustomOccasion] = useState("");
+  const [recipientName, setRecipientName]   = useState("");
+  const [senderName, setSenderName]         = useState("");
+  const [relationship, setRelationship]     = useState(null);
+  const [favColour, setFavColour]           = useState("#E8A0B4");
+  const [writeOwn, setWriteOwn]             = useState(false);
+  const [userNote, setUserNote]             = useState("");
+  const [memory, setMemory]                 = useState("");
+  const [images, setImages]                 = useState([]);
+  const [imageMemories, setImageMemories]   = useState([]);
+  const [generating, setGenerating]         = useState(false);
+  const [loadingCopy, setLoadingCopy]       = useState(LOADING_COPY[0]);
+  const [cardData, setCardData]             = useState(null);
+  const [error, setError]                   = useState(null);
+
+  const [pastNotes, setPastNotes] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("dgr_notes") || "[]"); } catch { return []; }
+  });
+
+  const fileInputRef = useRef();
+
+  useEffect(() => {
+    if (!generating) return;
+    let i = 0;
+    const t = setInterval(()=>{ i=(i+1)%LOADING_COPY.length; setLoadingCopy(LOADING_COPY[i]); }, 2500);
+    return ()=>clearInterval(t);
+  }, [generating]);
+
+  const saveNote = (data) => {
+    const entry = {
+      id: Date.now(), occasion, recipientName, senderName, colour: favColour,
+      data, timestamp: new Date().toLocaleDateString(),
+      emoji: OCCASIONS.find(o=>o.id===occasion)?.emoji || "💌",
+    };
+    const updated = [entry, ...pastNotes].slice(0,10);
+    setPastNotes(updated);
+    localStorage.setItem("dgr_notes", JSON.stringify(updated));
+  };
+
+  const generateNote = () => {
+    setGenerating(true); setStep(5); setError(null);
+
+    // Simulate a short delay for the loading screen effect
+    setTimeout(() => {
+      try {
+        const occasionKey = occasion === "custom"
+          ? "custom"
+          : (OCCASIONS.find(o => o.id === occasion)?.id || "custom");
+
+        const result = generateNoteLocally({
+          occasion: occasionKey,
+          relationship,
+          recipientName,
+          senderName,
+          memory,
+          userNote,
+          favColour,
+        });
+
+        setCardData(result);
+        saveNote(result);
+        setStep(6);
+      } catch (e) {
+        console.error("Generation error:", e);
+        setError("Something went wrong. Please try again.");
+        setStep(4);
+      } finally {
+        setGenerating(false);
+      }
+    }, 2200);
+  };
+
+  const handleImages = (files) => {
+    const arr = Array.from(files).slice(0,5);
+    Promise.all(arr.map(f=>new Promise(res=>{
+      const r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(f);
+    }))).then(results=>{
+      setImages(i=>[...i,...results].slice(0,5));
+      setImageMemories(m=>[...m,...results.map(()=>"")].slice(0,5));
+    });
+  };
+
+  const downloadCard = async () => {
+    if (!cardData) return;
+    const el = document.getElementById("card-capture");
+    if (!el) { alert("Card not found. Please go back to the preview."); return; }
+    try {
+      const canvas = await html2canvas(el, {
+        scale: 3, useCORS: true, backgroundColor: null, logging: false,
+      });
+      const url = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `heartstrings-note-for-${(recipientName||"them").replace(/\s+/g,"-").toLowerCase()}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch(err) {
+      alert("Image export failed: " + err.message);
+    }
+  };
+
+  const resetForm = () => {
+    setMode("home"); setStep(1); setCardData(null); setOccasion(null);
+    setRecipientName(""); setSenderName(""); setRelationship(null);
+    setUserNote(""); setMemory(""); setImages([]); setImageMemories([]);
+    setError(null); setCustomOccasion("");
+  };
+
+  /* ═══════════════════ HOME ═══════════════════ */
+  if (mode === "home") {
+    return (
+      <>
+        <FontLoader />
+        <nav className="nav">
+          <span className="nav-brand">Heartstrings</span>
+          <ul className="nav-links">
+            <li>
+              <a href="#how-it-works" onClick={e=>{e.preventDefault();document.getElementById("how-it-works")?.scrollIntoView({behavior:"smooth"});}}>
+                How it works
+              </a>
+            </li>
+            <li>
+              <a href="#past" onClick={e=>{e.preventDefault();document.getElementById("past")?.scrollIntoView({behavior:"smooth"});}}>
+                Past notes
+              </a>
+            </li>
+            <li>
+              <a href="#write" className="nav-cta" onClick={e=>{e.preventDefault();setMode("form");setStep(1);}}>
+                Write a note
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div className="hero-grid">
+          <div className="hero-image-col sway">
+            💌
+          </div>
+          <div className="hero-text fade-in">
+            <p className="hero-eyebrow">For the ones who deserve more than a text</p>
+            <h1 className="hero-headline">
+              Some feelings deserve<br/><em>a proper letter.</em>
+            </h1>
+            <p className="hero-sub">
+              Tell us the occasion, the name, one small memory. We'll give you something worth keeping, something they'll tuck into a drawer and find again years from now.
+            </p>
+            <button className="hero-btn" onClick={()=>{setMode("form");setStep(1);}}>
+              <AnimatedHeart />
+              Write a note
+            </button>
+          </div>
+        </div>
+
+        <HowItWorks />
+
+        {pastNotes.length > 0 && (
+          <section style={{padding:'5rem 5%', maxWidth:1100, margin:'0 auto'}} id="past">
+            <p className="section-label">Your history</p>
+            <h2 className="section-title" style={{textAlign:'left'}}>Past notes</h2>
+            <div className="past-notes-grid">
+              {pastNotes.map(n=>(
+                <div key={n.id} className="past-card-thumb"
+                  onClick={()=>{
+                    setCardData(n.data);
+                    setRecipientName(n.recipientName||"");
+                    setSenderName(n.senderName||"");
+                    setFavColour(n.colour||"#E8A0B4");
+                    setOccasion(n.occasion||null);
+                    setMode("form"); setStep(6);
+                  }}>
+                  <div className="past-thumb-occasion">{n.emoji}</div>
+                  <div className="past-thumb-name">{n.recipientName || "Someone special"}</div>
+                  <div className="past-thumb-date">{n.timestamp}</div>
+                </div>
+              ))}
+            </div>
+            <button className="btn-ghost" style={{marginTop:'1rem'}}
+              onClick={()=>{setPastNotes([]);localStorage.removeItem("dgr_notes");}}>
+              Clear all notes
+            </button>
+          </section>
+        )}
+      </>
+    );
+  }
+
+  /* ═══════════════════ FORM ═══════════════════ */
+  const dots = [1,2,3,4,5,6,7];
+
+  return (
+    <>
+      <FontLoader />
+      <nav className="nav">
+        <button className="nav-brand" onClick={resetForm}>← Heartstrings</button>
+        <span style={{fontFamily:"'Lora',serif", fontSize:'0.85rem', color:'#7A6F68'}}>
+          {step < 5 ? `Step ${step} of 4` : step===5 ? "Crafting…" : step===6 ? "Your note" : "Share it"}
+        </span>
+      </nav>
+
+      <div className="app-wrapper">
+        <div className="progress-bar">
+          {dots.map((d,i)=>(
+            <span key={d} style={{display:'flex',alignItems:'center',flex:i<dots.length-1?1:'none'}}>
+              <span className={`prog-dot ${step>=d?'active':''}`} />
+              {i < dots.length-1 && <span className="prog-line" />}
+            </span>
+          ))}
+        </div>
+
+        {/* Step 1: Occasion */}
+        {step===1 && (
+          <div className="step-panel">
+            <h2 className="step-heading">What's the occasion?</h2>
+            <p className="step-hint">Pick one, or write your own if nothing quite fits.</p>
+            <div className="occasion-grid">
+              {OCCASIONS.map(o=>(
+                <button key={o.id} className={`occasion-btn ${occasion===o.id?'selected':''}`}
+                  onClick={()=>setOccasion(o.id)}>
+                  <span className="occasion-emoji">{o.emoji}</span>
+                  <span className="occasion-label">{o.label}</span>
+                </button>
+              ))}
+            </div>
+            {occasion==="custom" && (
+              <div className="field-group">
+                <label className="field-label">What's going on?</label>
+                <input className="text-input"
+                  placeholder="e.g. She got the job she has been chasing for two years"
+                  value={customOccasion} onChange={e=>setCustomOccasion(e.target.value)} />
+              </div>
+            )}
+            <div className="btn-row">
+              <button className="btn-primary"
+                disabled={!occasion || (occasion==="custom" && !customOccasion.trim())}
+                onClick={()=>setStep(2)}>
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Recipient + Sender */}
+        {step===2 && (
+          <div className="step-panel">
+            <h2 className="step-heading">Who's this for?</h2>
+            <p className="step-hint">Their name, how you know them, a colour they love, and your name for the sign-off.</p>
+            <div className="field-group">
+              <label className="field-label">Their name</label>
+              <input className="text-input" placeholder="e.g. Amara"
+                value={recipientName} onChange={e=>setRecipientName(e.target.value)} />
+            </div>
+            <div className="field-group">
+              <label className="field-label">Your name (for the sign-off)</label>
+              <input className="text-input" placeholder="e.g. Jess, or Mum, or Your biggest fan"
+                value={senderName} onChange={e=>setSenderName(e.target.value)} />
+            </div>
+            <div className="field-group">
+              <label className="field-label">Your relationship</label>
+              <div className="rel-pills">
+                {RELATIONSHIPS.map(r=>(
+                  <button key={r} className={`rel-pill ${relationship===r?'selected':''}`}
+                    onClick={()=>setRelationship(r)}>{r}</button>
+                ))}
+              </div>
+            </div>
+            <div className="field-group">
+              <label className="field-label">Their favourite colour</label>
+              <ColourPicker value={favColour} onChange={setFavColour} />
+            </div>
+            <div className="btn-row">
+              <button className="btn-ghost" onClick={()=>setStep(1)}>← Back</button>
+              <button className="btn-primary"
+                disabled={!recipientName.trim() || !relationship}
+                onClick={()=>setStep(3)}>
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: Note */}
+        {step===3 && (
+          <div className="step-panel">
+            <h2 className="step-heading">The note itself</h2>
+            <p className="step-hint">Write it and let us polish it, or share a memory and let us take it from there.</p>
+            <div className="toggle-row">
+              <button className={`toggle ${writeOwn?'on':''}`} onClick={()=>setWriteOwn(w=>!w)}>
+                <div className="toggle-knob" />
+              </button>
+              <span className="toggle-label">I want to write my own (we'll elevate it)</span>
+            </div>
+            {writeOwn ? (
+              <div className="field-group">
+                <label className="field-label">Your note to {recipientName || "them"}</label>
+                <textarea className="text-area" rows={6}
+                  placeholder="Write whatever's on your heart. We'll find the right words around it."
+                  value={userNote} onChange={e=>setUserNote(e.target.value)} />
+              </div>
+            ) : (
+              <div className="field-group">
+                <label className="field-label">
+                  A memory you share <span style={{color:'#7A6F68',fontWeight:400}}>(optional)</span>
+                </label>
+                <textarea className="text-area" rows={4}
+                  placeholder={`Something that happened with ${recipientName||"them"}. A moment, a detail, a thing only the two of you would understand.`}
+                  value={memory} onChange={e=>setMemory(e.target.value)} />
+              </div>
+            )}
+            <div className="btn-row">
+              <button className="btn-ghost" onClick={()=>setStep(2)}>← Back</button>
+              <button className="btn-primary" onClick={()=>setStep(4)}>Next →</button>
+              <button className="btn-skip" onClick={()=>setStep(4)}>Skip this</button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 4: Images */}
+        {step===4 && (
+          <div className="step-panel">
+            <h2 className="step-heading">Add a photo?</h2>
+            <p className="step-hint">Each image becomes its own page, with a note tied to that moment. Totally optional.</p>
+            <div className="upload-zone"
+              onClick={()=>fileInputRef.current?.click()}
+              onDragOver={e=>e.preventDefault()}
+              onDrop={e=>{e.preventDefault();handleImages(e.dataTransfer.files);}}>
+              <div className="upload-zone-icon">📎</div>
+              <div className="upload-zone-text">
+                Drop photos here, or tap to browse
+                <br/>
+                <span style={{fontSize:'0.8rem',color:'#9B6B7A'}}>Up to 5 images, 5MB each</span>
+              </div>
+            </div>
+            <input ref={fileInputRef} type="file" accept="image/*" multiple style={{display:'none'}}
+              onChange={e=>handleImages(e.target.files)} />
+            {images.length > 0 && (
+              <div className="upload-preview">
+                {images.map((src,i)=>(
+                  <div key={i} className="upload-img-wrap">
+                    <img src={src} alt={`Upload ${i+1}`} />
+                    <button className="upload-remove"
+                      onClick={()=>{
+                        setImages(im=>im.filter((_,j)=>j!==i));
+                        setImageMemories(m=>m.filter((_,j)=>j!==i));
+                      }}>×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {error && <p style={{color:'#c0392b',fontFamily:"'Lora',serif",fontSize:'0.9rem',marginTop:'1rem'}}>{error}</p>}
+            <div className="btn-row">
+              <button className="btn-ghost" onClick={()=>setStep(3)}>← Back</button>
+              <button className="btn-primary" onClick={generateNote}>✨ Craft the note</button>
+              <button className="btn-skip" onClick={generateNote}>Skip photos</button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 5: Loading */}
+        {step===5 && (
+          <div className="loading-screen">
+            <div className="loading-heart">❤️</div>
+            <p className="loading-copy shimmer">{loadingCopy}</p>
+            <div className="loading-dots">
+              <div className="loading-dot"/><div className="loading-dot"/><div className="loading-dot"/>
+            </div>
+          </div>
+        )}
+
+        {/* Step 6: Preview */}
+        {step===6 && cardData && (() => {
+          const page = cardData.pages?.[0] || {};
+          const t    = deriveTheme(favColour);
+          const paragraphs = (page.noteText||"").split(/\n\n+/).filter(Boolean);
+          const signoffText = cardData.overallSignOff || page.signOff || "";
+          return (
+            <div className="step-panel card-preview-wrap">
+              <h2 className="step-heading">Here it is.</h2>
+              <p className="step-hint" style={{marginBottom:'1.5rem'}}>
+                A note for {recipientName || "them"}. Take it, share it, keep it.
+              </p>
+              <div id="card-capture" className="card-display fade-in" style={{
+                background: `linear-gradient(140deg, ${t.background} 0%, ${t.soft} 100%)`,
+                border: `1.5px solid ${t.cardBorder}`,
+                color: t.text,
+              }}>
+                <CardDecoLayer emojis={page.floatingEmojis} occasion={occasion} theme={t} />
+
+                {images.length > 0 && (
+                  <div style={{position:"relative", zIndex:1, marginBottom:"1rem"}}>
+                    <img src={images[0]} alt="Your memory"
+                      style={{width:"100%", maxHeight:"140px", objectFit:"cover", borderRadius:"10px",
+                        display:"block", boxShadow:"0 2px 12px rgba(0,0,0,0.12)"}} />
+                  </div>
+                )}
+
+                <div className="card-title" style={{color:t.accent}}>
+                  {page.cardTitle || cardData.cardTitle || `For ${recipientName}`}
+                </div>
+
+                <div className="card-body">
+                  {page.openingLine && (
+                    <span className="card-opening" style={{color:t.accent}}>{page.openingLine}</span>
+                  )}
+                  {paragraphs.map((para, i) => <p key={i}>{para}</p>)}
+                  {page.closingLine && (
+                    <span className="card-closing">{page.closingLine}</span>
+                  )}
+                </div>
+
+                <div className="card-signoff" style={{color:t.primary}}>
+                  {(() => {
+                    let phrase = signoffText;
+                    if (senderName && phrase) {
+                      const namePart = new RegExp(",?\\s*" + senderName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\s*$", "i");
+                      phrase = phrase.replace(namePart, "").trim().replace(/,\s*$/, "").trim();
+                    }
+                    return phrase || null;
+                  })()}
+                  {senderName && <span className="card-signoff-name">{senderName}</span>}
+                </div>
+              </div>
+
+              <div className="btn-row" style={{justifyContent:'center'}}>
+                <button className="btn-primary" onClick={()=>setStep(7)}>Share it →</button>
+                <button className="btn-ghost" onClick={generateNote}>Rewrite</button>
+                <button className="btn-ghost" onClick={resetForm}>Start over</button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Step 7: Share */}
+        {step===7 && (
+          <div className="step-panel">
+            <h2 className="step-heading">Send it their way.</h2>
+            <p className="step-hint">Download, copy, or share. However love travels best.</p>
+            <div className="share-grid">
+              <button className="share-btn" onClick={downloadCard}>📥 Download</button>
+              <button className="share-btn" onClick={()=>{
+                const page  = cardData?.pages?.[0] || {};
+                const paras = (page.noteText||"").split(/\n\n+/).filter(Boolean).join("\n\n");
+                let phrase  = cardData?.overallSignOff || page.signOff || "";
+                if (senderName && phrase) {
+                  const namePart = new RegExp(",?\\s*" + senderName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\s*$","i");
+                  phrase = phrase.replace(namePart,"").trim().replace(/,\s*$/,"").trim();
+                }
+                const signoff = [phrase, senderName].filter(Boolean).join("\n");
+                const txt = [page.openingLine||"", paras, page.closingLine||"", signoff].filter(Boolean).join("\n\n").trim();
+                const fallback = () => {
+                  const ta = document.createElement("textarea");
+                  ta.value = txt; ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+                  document.body.appendChild(ta); ta.focus(); ta.select();
+                  try { document.execCommand("copy"); alert("Copied!"); }
+                  catch { alert("Copy failed. Please manually select the text from the preview."); }
+                  document.body.removeChild(ta);
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                  navigator.clipboard.writeText(txt).then(()=>alert("Copied!")).catch(fallback);
+                } else { fallback(); }
+              }}>📋 Copy text</button>
+              <button className="share-btn" onClick={()=>{
+                const page = cardData?.pages?.[0]||{};
+                const body = (page.noteText||"").split(/\n\n+/).filter(Boolean).join(" ");
+                window.open(`https://wa.me/?text=${encodeURIComponent(body)}`,'_blank');
+              }}>💬 WhatsApp</button>
+              <button className="share-btn" onClick={()=>{
+                const page = cardData?.pages?.[0]||{};
+                const body = encodeURIComponent(`${page.noteText||""}\n\n${senderName||""}`);
+                window.open(`mailto:?subject=${encodeURIComponent(`A note for ${recipientName}`)}&body=${body}`,'_blank');
+              }}>📧 Email</button>
+              <button className="share-btn" onClick={()=>{
+                const page = cardData?.pages?.[0]||{};
+                const txt  = encodeURIComponent((page.noteText||"").slice(0,240));
+                window.open(`https://twitter.com/intent/tweet?text=${txt}`,'_blank');
+              }}>🐦 X / Twitter</button>
+            </div>
+            <div className="btn-row">
+              <button className="btn-ghost" onClick={()=>setStep(6)}>← Back to preview</button>
+              <button className="btn-ghost" onClick={resetForm}>Write another</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
