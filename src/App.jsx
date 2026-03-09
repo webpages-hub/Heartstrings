@@ -262,6 +262,9 @@ const FontLoader = () => (
     .card-closing { font-style: italic; margin-top: 0.8rem; display: block; }
     .card-signoff { font-family: 'Dancing Script', cursive; font-size: 1.35rem; margin-top: 1.4rem; position: relative; z-index: 1; line-height: 1.4; }
     .card-signoff-name { display: block; font-size: 1.1rem; opacity: 0.82; margin-top: 0.2rem; }
+    .card-memory-block { position: relative; z-index: 1; margin-bottom: 1.1rem; padding: 0.7rem 1rem 0.7rem 1.1rem; border-radius: 10px; background: rgba(255,255,255,0.38); border-left: 3px solid currentColor; }
+    .card-memory-label { font-family: 'Cormorant Garamond', serif; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.55; margin-bottom: 0.25rem; }
+    .card-memory-text { font-family: 'Lora', serif; font-size: 0.88rem; font-style: italic; line-height: 1.6; opacity: 0.85; }
 
     /* Share */
     .share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.8rem; margin: 1.5rem 0; }
@@ -938,74 +941,83 @@ export default function App() {
         )}
 
         {/* Step 6: Preview */}
-        {step===6 && cardData && (() => {
+        {(step===6 || step===7) && cardData && (() => {
           const page = cardData.pages?.[0] || {};
           const t    = deriveTheme(favColour);
           const paragraphs = (page.noteText||"").split(/\n\n+/).filter(Boolean);
           const signoffText = cardData.overallSignOff || page.signOff || "";
-          return (
+
+          const cardEl = (
+            <div id="card-capture" className="card-display fade-in" style={{
+              background: `linear-gradient(140deg, ${t.background} 0%, ${t.soft} 100%)`,
+              border: `1.5px solid ${t.cardBorder}`,
+              color: t.text,
+            }}>
+              <CardDecoLayer emojis={page.floatingEmojis} occasion={occasion} theme={t} />
+
+              {images.length > 0 && (
+                <div style={{ position:"relative", zIndex:1, marginBottom:"1rem" }}>
+                  <img
+                    src={images[0]}
+                    alt="Your memory"
+                    style={{
+                      width:"100%", maxHeight:"140px",
+                      objectFit:"cover", borderRadius:"10px",
+                      display:"block",
+                      boxShadow:"0 2px 12px rgba(0,0,0,0.12)",
+                    }}
+                  />
+                </div>
+              )}
+
+              {memory && (
+                <div className="card-memory-block" style={{color:t.accent}}>
+                  <div className="card-memory-label">A memory</div>
+                  <div className="card-memory-text">{memory}</div>
+                </div>
+              )}
+
+              <div className="card-title" style={{color:t.accent}}>
+                {page.cardTitle || cardData.cardTitle || `For ${recipientName}`}
+              </div>
+
+              <div className="card-body">
+                {page.openingLine && (
+                  <span className="card-opening" style={{color:t.accent}}>
+                    {page.openingLine}
+                  </span>
+                )}
+                {paragraphs.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+                {page.closingLine && (
+                  <span className="card-closing">{page.closingLine}</span>
+                )}
+              </div>
+
+              <div className="card-signoff" style={{color:t.primary}}>
+                {(() => {
+                  let phrase = signoffText;
+                  if (senderName && phrase) {
+                    const namePart = new RegExp(",?\\s*" + senderName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\s*$", "i");
+                    phrase = phrase.replace(namePart, "").trim().replace(/,\s*$/, "").trim();
+                  }
+                  return phrase || null;
+                })()}
+                {senderName && (
+                  <span className="card-signoff-name">{senderName}</span>
+                )}
+              </div>
+            </div>
+          );
+
+          if (step === 6) return (
             <div className="step-panel card-preview-wrap">
               <h2 className="step-heading">Here it is.</h2>
               <p className="step-hint" style={{marginBottom:'1.5rem'}}>
                 A note for {recipientName || "them"}. Take it, share it, keep it.
               </p>
-              <div id="card-capture" className="card-display fade-in" style={{
-                background: `linear-gradient(140deg, ${t.background} 0%, ${t.soft} 100%)`,
-                border: `1.5px solid ${t.cardBorder}`,
-                color: t.text,
-              }}>
-                <CardDecoLayer emojis={page.floatingEmojis} occasion={occasion} theme={t} />
-
-                {images.length > 0 && (
-                  <div style={{
-                    position:"relative", zIndex:1,
-                    marginBottom:"1rem",
-                  }}>
-                    <img
-                      src={images[0]}
-                      alt="Your memory"
-                      style={{
-                        width:"100%", maxHeight:"140px",
-                        objectFit:"cover", borderRadius:"10px",
-                        display:"block",
-                        boxShadow:"0 2px 12px rgba(0,0,0,0.12)",
-                      }}
-                    />
-                  </div>
-                )}
-                <div className="card-title" style={{color:t.accent}}>
-                  {page.cardTitle || cardData.cardTitle || `For ${recipientName}`}
-                </div>
-
-                <div className="card-body">
-                  {page.openingLine && (
-                    <span className="card-opening" style={{color:t.accent}}>
-                      {page.openingLine}
-                    </span>
-                  )}
-                  {paragraphs.map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
-                  {page.closingLine && (
-                    <span className="card-closing">{page.closingLine}</span>
-                  )}
-                </div>
-
-                <div className="card-signoff" style={{color:t.primary}}>
-                  {(() => {
-                    // Remove senderName from signoffText if the AI has already embedded it
-                    let phrase = signoffText;
-                    if (senderName && phrase) {
-                      const namePart = new RegExp(",?\\s*" + senderName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\s*$", "i");
-                      phrase = phrase.replace(namePart, "").trim().replace(/,\s*$/, "").trim();
-                    }
-                    return phrase || null;
-                  })()}
-                  {senderName && (
-                    <span className="card-signoff-name">{senderName}</span>
-                  )}
-                </div>
-              </div>
+              {cardEl}
               <div className="btn-row" style={{justifyContent:'center'}}>
                 <button className="btn-primary" onClick={()=>setStep(7)}>Share it →</button>
                 <button className="btn-ghost"   onClick={generateNote}>Rewrite</button>
@@ -1013,13 +1025,53 @@ export default function App() {
               </div>
             </div>
           );
+
+          // step 7: render card off-screen so html2canvas can still capture it
+          return (
+            <div style={{position:'fixed', left:'-9999px', top:0, width:'420px', pointerEvents:'none', zIndex:-1}}>
+              {cardEl}
+            </div>
+          );
         })()}
 
         {/* Step 7: Share */}
-        {step===7 && (
+        {step===7 && cardData && (() => {
+          const page = cardData.pages?.[0] || {};
+          const t    = deriveTheme(favColour);
+          const paragraphs = (page.noteText||"").split(/\n\n+/).filter(Boolean);
+          return (
           <div className="step-panel">
             <h2 className="step-heading">Send it their way.</h2>
             <p className="step-hint">Download, copy, or share. However love travels best.</p>
+
+            {/* Mini card preview */}
+            <div style={{transformOrigin:'top center', transform:'scale(0.62)', height:'0', overflow:'visible', marginBottom:'-10px'}}>
+              <div className="card-display" style={{
+                background: `linear-gradient(140deg, ${t.background} 0%, ${t.soft} 100%)`,
+                border: `1.5px solid ${t.cardBorder}`,
+                color: t.text,
+                pointerEvents: 'none',
+              }}>
+                <CardDecoLayer emojis={page.floatingEmojis} occasion={occasion} theme={t} />
+                {memory && (
+                  <div className="card-memory-block" style={{color:t.accent}}>
+                    <div className="card-memory-label">A memory</div>
+                    <div className="card-memory-text">{memory}</div>
+                  </div>
+                )}
+                <div className="card-title" style={{color:t.accent}}>{page.cardTitle || `For ${recipientName}`}</div>
+                <div className="card-body">
+                  {page.openingLine && <span className="card-opening" style={{color:t.accent}}>{page.openingLine}</span>}
+                  {paragraphs.map((para,i)=><p key={i}>{para}</p>)}
+                  {page.closingLine && <span className="card-closing">{page.closingLine}</span>}
+                </div>
+                <div className="card-signoff" style={{color:t.primary}}>
+                  {cardData.overallSignOff || page.signOff || ""}
+                  {senderName && <span className="card-signoff-name">{senderName}</span>}
+                </div>
+              </div>
+            </div>
+
             <div className="share-grid">
               <button className="share-btn" onClick={downloadCard}>📥 Download</button>
               <button className="share-btn" onClick={()=>{
@@ -1065,7 +1117,8 @@ export default function App() {
               <button className="btn-ghost" onClick={resetForm}>Write another</button>
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
     </>
   );

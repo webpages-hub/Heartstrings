@@ -484,14 +484,11 @@ export function generateNoteLocally({
   const tplFn = pick(variants);
   const t = tplFn(name, col);
 
-  /* Optionally weave in userNote and memory */
+  /* Optionally weave in userNote (memory is shown visually on the card) */
   let p1 = t.p1;
   let p2 = t.p2;
 
-  const memSentence  = embedMemory(memory);
   const noteSentence = embedUserNote(userNote);
-
-  if (memSentence)  p1 = `${memSentence} ${p1}`;
   if (noteSentence) p2 = noteSentence + " " + p2;
 
   const noteText = `${p1}\n\n${p2}\n\n${t.p3}`;
